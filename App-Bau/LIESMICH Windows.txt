@@ -1,0 +1,14 @@
+KLAUSURAUFSICHT – Windows
+
+1. Den ganzen Ordner "Klausuraufsicht" an einen festen Ort kopieren
+   (z. B. Dokumente). Nicht direkt aus der ZIP-Datei heraus starten!
+2. Doppelklick auf "Klausuraufsicht starten.cmd".
+   Das Tool öffnet sich als eigenes Fenster ohne Adressleiste.
+3. Für eine Verknüpfung auf dem Desktop: Rechtsklick auf
+   "Klausuraufsicht starten.cmd" > "Senden an" > "Desktop (Verknüpfung erstellen)".
+
+Falls der Starter blockiert wird: einfach "index.html" doppelklicken.
+Dann öffnet sich das Tool im Browser und funktioniert genauso.
+
+Vollbild: F11 drücken.
+Es wird keine Internetverbindung benötigt. Alle Eingaben bleiben nur auf diesem PC.

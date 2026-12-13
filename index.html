@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klausuraufsicht">
+<title>Klausuraufsicht</title>
+<style>
+:root{
+  --bg:#f3f4f6; --panel:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#d7dbe0;
+  --accent:#1f5fbf; --accent-ink:#fff;
+  --ok:#1a9b4b; --warn:#e5a100; --crit:#d93025; --nta:#7b4fd1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation;cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- Einrichtung ---------- */
+#setup{max-width:980px;margin:0 auto;padding:24px 18px 120px}
+#setup h1{margin:0 0 2px;font-size:30px}
+#setup .sub{color:var(--muted);margin:0 0 22px}
+#setup h2{font-size:19px;margin:28px 0 10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-size:14px;color:var(--muted)}
+label>input,label>select,label>.inl{display:flex;margin-top:4px}
+input[type=text],input:not([type]),input[type=number],input[type=time],select{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font-size:15px}
+.btn:hover{background:#f0f2f5}
+.btn.small{padding:7px 11px;font-size:14px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--crit)}
+.btn:disabled{opacity:.4;cursor:default}
+.icon{border:none;background:none;font-size:18px;width:38px;height:38px;border-radius:9px;color:var(--muted);flex:none}
+.icon:hover{background:#eceef1;color:var(--crit)}
+.icon:disabled{opacity:.25}
+.course{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.chead{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.cnum{flex:none;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.cname{font-weight:600}
+.grid3{display:grid;grid-template-columns:1.2fr .8fr 1fr;gap:12px;margin-bottom:12px}
+.inl{align-items:center;gap:6px}
+.inl input{width:90px}
+.plabel{font-size:14px;color:var(--muted);margin-bottom:6px}
+.prow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.pnum{flex:none;width:22px;font-weight:700;color:var(--accent)}
+.pname{flex:1}
+.pmin{width:90px!important;flex:none}
+.prow-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ctotal{margin-top:10px;font-size:14px;color:var(--muted)}
+.ctotal b{color:var(--ink)}
+.adders{display:flex;gap:10px;flex-wrap:wrap}
+.trow{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.hint{font-size:14px;color:var(--muted);margin:8px 0 0}
+.bar-bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);
+  padding:12px 18px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.bar-bottom .btn.primary{font-size:18px;padding:12px 26px}
+@media (max-width:700px){.grid3,.row2{grid-template-columns:1fr}}
+
+/* ---------- Anzeige ---------- */
+#display{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;
+  --dbg:#0e1116;--dpanel:#1a1f27;--dink:#f3f5f8;--dmuted:#97a2b0;--dline:#2b323d;
+  background:var(--dbg);color:var(--dink);
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#display.light{--dbg:#eef0f3;--dpanel:#ffffff;--dink:#111418;--dmuted:#5b6470;--dline:#d5d9df}
+.dhead{display:flex;align-items:center;gap:2.5vw;padding:1.6vh 2vw .6vh}
+.clock{font-weight:700;font-variant-numeric:tabular-nums;line-height:1;font-size:clamp(44px,12vh,170px);letter-spacing:-.02em}
+.clock small{font-size:.45em;color:var(--dmuted);font-weight:600;margin-left:.12em}
+.date{color:var(--dmuted);font-size:clamp(13px,2.2vh,26px);margin-top:.5vh}
+.dtitle{flex:1;min-width:0}
+.dtitle .t{font-size:clamp(18px,4vh,52px);font-weight:700;line-height:1.15}
+.dtitle .n{font-size:clamp(14px,2.6vh,32px);color:var(--dmuted);margin-top:.4vh}
+.toilets{display:flex;gap:1.2vw}
+.wc{display:flex;align-items:center;gap:1vw;background:var(--dpanel);border:2px solid var(--dline);border-radius:18px;
+  padding:1.2vh 1.4vw;min-width:clamp(150px,18vw,300px);-webkit-user-select:none;user-select:none;color:var(--dink)}
+.lamp{flex:none;width:clamp(44px,9vh,110px);height:clamp(44px,9vh,110px);border-radius:50%;background:var(--ok);
+  box-shadow:0 0 2.4vh rgba(26,155,75,.65)}
+.wc.busy{border-color:var(--crit)}
+.wc.busy .lamp{background:var(--crit);box-shadow:0 0 2.4vh rgba(217,48,37,.75)}
+.wc .wl{text-align:left}
+.wc .wn{font-size:clamp(13px,2.2vh,26px);color:var(--dmuted)}
+.wc .ws{font-size:clamp(18px,3.6vh,46px);font-weight:700;line-height:1.1}
+.wc .wt{font-size:clamp(12px,1.9vh,22px);color:var(--dmuted)}
+.wc:not(.busy) .wt.has-last{color:var(--dink);font-weight:600}
+
+#cards{display:grid;gap:1.4vh;padding:1vh 2vw;min-height:0}
+.card{position:relative;container-type:size;background:var(--dpanel);border-radius:18px;border:2px solid var(--dline);
+  border-top:clamp(6px,1vh,12px) solid var(--st,var(--dline));
+  padding:clamp(8px,1.6vh,22px) clamp(10px,1.6vw,28px);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card[data-s=ok]{--st:var(--ok)}
+.card[data-s=warn]{--st:var(--warn)}
+.card[data-s=crit]{--st:var(--crit)}
+.card[data-s=nta]{--st:var(--nta)}
+.card[data-s=done]{--st:var(--dmuted)}
+.card[data-s=wait],.card[data-s=idle]{--st:var(--dline)}
+.card{border-color:var(--cc);border-width:clamp(3px,.5vh,5px);border-top-width:clamp(6px,1vh,12px);border-top-color:var(--cc);
+  background:color-mix(in srgb, var(--cc) 14%, var(--dpanel))}
+.c-name{font-weight:700;font-size:min(7.5cqw,13cqh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;
+  align-self:flex-start;max-width:100%;background:var(--cc);color:#fff;padding:.08em .45em;border-radius:.35em}
+.c-part{font-size:min(4.6cqw,8.5cqh);color:var(--dmuted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.3em}
+.c-mid{flex:1;display:flex;align-items:center;min-height:0}
+.c-time{font-weight:700;font-variant-numeric:tabular-nums;line-height:1;font-size:min(22cqw,36cqh);letter-spacing:-.02em}
+.card[data-s=warn] .c-time{color:var(--warn)}
+.card[data-s=crit] .c-time{color:var(--crit)}
+.card[data-s=nta] .c-time{color:var(--nta)}
+.card[data-s=done] .c-time,.card[data-s=wait] .c-time,.card[data-s=idle] .c-time{color:var(--dmuted)}
+.c-bar{height:min(2.6cqh,14px);min-height:5px;border-radius:99px;background:var(--dline);overflow:hidden;margin:.6em 0 .5em}
+.c-bar i{display:block;height:100%;width:0;background:var(--st,var(--dmuted));transition:width .5s linear}
+.c-info{font-size:min(4cqw,7.5cqh);color:var(--dmuted);line-height:1.3}
+.c-info b{color:var(--dink);font-weight:600}
+.c-ctrl{display:flex;gap:.4em;flex-wrap:wrap;margin-top:.6em;font-size:min(3.6cqw,7cqh)}
+.c-ctrl button,.c-start{border:1px solid var(--dline);background:transparent;color:var(--dink);border-radius:.5em;padding:.35em .7em}
+.c-ctrl button:active,.c-start:active{background:var(--dline)}
+.c-start{font-size:min(5cqw,9cqh);font-weight:700;background:var(--accent);border-color:var(--accent);color:#fff;align-self:flex-start;margin-left:auto}
+#display.ctrl .c-time{font-size:min(17cqw,22cqh)}
+#display.ctrl .c-name{font-size:min(6cqw,10cqh)}
+#display.ctrl .c-part,#display.ctrl .c-info{font-size:min(3.6cqw,6cqh)}
+.c-ctrl button:disabled{opacity:.3}
+.card.flash{animation:flash 1.2s ease-in-out infinite}
+@keyframes flash{50%{border-color:var(--st);box-shadow:0 0 0 4px var(--st)}}
+#display:not(.ctrl) .c-ctrl{display:none}
+
+.dfoot{display:flex;gap:8px;justify-content:flex-end;padding:.6vh 2vw 1.2vh}
+.dfoot button{border:1px solid var(--dline);background:transparent;color:var(--dmuted);border-radius:9px;padding:6px 12px;font-size:14px}
+.dfoot button.on{background:var(--dink);color:var(--dbg)}
+.empty{grid-column:1/-1;display:grid;place-items:center;color:var(--dmuted);font-size:3vh}
+</style>
+</head>
+<body>
+
+<!-- ============ EINRICHTUNG ============ -->
+<div id="setup">
+  <h1>Klausuraufsicht</h1>
+  <p class="sub">Kurse anlegen, Uhr starten, Bildschirm/Beamer zeigen. Alles bleibt nur auf diesem Gerät gespeichert.</p>
+
+  <div class="box">
+    <div class="row2">
+      <label>Überschrift (optional)<input data-f="title" placeholder="z. B. Klausuren Q1 · Raum A104"></label>
+      <label>Hinweis für die SuS (optional)<input data-f="note" placeholder="z. B. Handys abgegeben? Name auf jedes Blatt!"></label>
+    </div>
+  </div>
+
+  <h2>Kurse in diesem Raum</h2>
+  <div id="courses"></div>
+  <div class="adders">
+    <button class="btn" data-act="add-course">+ Kurs hinzufügen</button>
+    <button class="btn" data-act="add-math">+ Mathe-Kurs (ohne / mit Hilfsmitteln)</button>
+  </div>
+
+  <h2>Toilettenampel</h2>
+  <div class="box">
+    <div id="toilets"></div>
+    <button class="btn small" data-act="add-toilet">+ weitere Ampel</button>
+    <p class="hint">Eine Ampel reicht meist. Bei Bedarf z. B. „WC Mädchen“ und „WC Jungen“ getrennt anlegen.</p>
+  </div>
+
+  <div class="bar-bottom">
+    <button class="btn danger" data-act="clear-all">Alles löschen</button>
+    <button class="btn" data-act="reset-times" id="btn-reset">Zeiten zurücksetzen</button>
+    <button class="btn primary" data-act="go" id="btn-go">▶ Uhr starten</button>
+  </div>
+</div>
+
+<!-- ============ ANZEIGE ============ -->
+<div id="display" class="hidden">
+  <div class="dhead">
+    <div>
+      <div class="clock" id="clock">--:--</div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="dtitle"><div class="t" id="d-title"></div><div class="n" id="d-note"></div></div>
+    <div class="toilets" id="d-toilets"></div>
+  </div>
+  <div id="cards"></div>
+  <div class="dfoot">
+    <button data-act="toggle-ctrl" id="btn-ctrl">⚙ Steuerung</button>
+    <button data-act="theme">◐ Hell/Dunkel</button>
+    <button data-act="fullscreen" id="btn-fs">⛶ Vollbild</button>
+    <button data-act="to-setup">✎ Einrichtung</button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const KEY = 'klausuraufsicht-v1';
+const MIN = 60000;
+const $ = s => document.querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const hm = ms => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const letter = i => String.fromCharCode(65 + i);
+const COLORS = ['#2f6fdf','#e8710a','#8e44ad','#00897b','#d63384','#8d6e63','#3f51b5','#9e9d24','#0288d1','#ad1457','#546e7a','#b8860b'];
+const ccol = i => COLORS[i % COLORS.length];
+
+function newPart(name = 'Klausur', min = 90){ return { id: uid(), name, min }; }
+function newCourse(over){ return Object.assign({ id: uid(), name: '', startMode: 'now', startTime: '', nta: 0,
+  parts: [newPart()], startAt: null, adj: {}, manualEnd: {}, ntaCut: null }, over || {}); }
+function mathParts(){ return [newPart('ohne Hilfsmittel', 45), newPart('mit Hilfsmitteln', 90)]; }
+function defaultState(){ return { title: '', note: '', view: 'setup', theme: 'dark', ctrl: false,
+  toilets: [{ id: uid(), name: 'WC', busySince: null }], courses: [newCourse()] }; }
+
+let state;
+try { state = JSON.parse(localStorage.getItem(KEY)) || defaultState(); } catch(e){ state = defaultState(); }
+if (!Array.isArray(state.courses)) state = defaultState();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} };
+
+/* ---------- Zeitlogik ---------- */
+function timeline(c){
+  if (c.startAt == null) return null;
+  let t = c.startAt; const segs = [];
+  c.parts.forEach(p => {
+    const start = t;
+    let end = c.manualEnd[p.id] != null ? c.manualEnd[p.id] : t + (p.min || 0) * MIN + (c.adj[p.id] || 0);
+    if (end < start) end = start;
+    segs.push({ p, start, end }); t = end;
+  });
+  let ntaEnd = t + (c.nta || 0) * MIN;
+  if (c.ntaCut != null) ntaEnd = Math.max(t, Math.min(ntaEnd, c.ntaCut));
+  return { segs, regEnd: t, ntaEnd };
+}
+function status(c, now){
+  const tl = timeline(c);
+  if (!tl) return { kind: 'idle' };
+  if (now < c.startAt) return { kind: 'wait', tl };
+  for (let i = 0; i < tl.segs.length; i++){
+    const s = tl.segs[i];
+    if (now < s.end) return { kind: 'run', i, seg: s, tl, remain: s.end - now };
+  }
+  if (now < tl.ntaEnd) return { kind: 'nta', tl, remain: tl.ntaEnd - now };
+  return { kind: 'done', tl };
+}
+const totalMin = c => c.parts.reduce((a, p) => a + (+p.min || 0), 0);
+function fmtDur(min){ const h = Math.floor(min / 60), m = min % 60; return h ? (h + ' h' + (m ? ' ' + m + ' min' : '')) : (m + ' min'); }
+function fmtRemain(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return h ? h + ':' + pad(m) + ':' + pad(ss) : m + ':' + pad(ss);
+}
+const cname = (c, i) => c.name.trim() || ('Kurs ' + (i + 1));
+function todayAt(hhmm){ const [h, m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d.getTime(); }
+
+/* ---------- Einrichtung ---------- */
+function courseHTML(c, idx){
+  const multi = c.parts.length > 1;
+  const parts = c.parts.map((p, i) => `
+    <div class="prow" data-pid="${p.id}">
+      <span class="pnum">${multi ? letter(i) : ''}</span>
+      <input class="pname" data-f="pname" value="${esc(p.name)}" placeholder="Bezeichnung, z. B. ohne Hilfsmittel">
+      <input class="pmin" data-f="pmin" type="number" inputmode="numeric" min="1" step="5" value="${p.min}">
+      <span>min</span>
+      <button class="icon" data-act="del-part" title="Teil entfernen" ${multi ? '' : 'disabled'}>✕</button>
+    </div>`).join('');
+  return `
+  <div class="course" data-cid="${c.id}">
+    <div class="chead">
+      <span class="cnum" style="background:${ccol(idx)}">${idx + 1}</span>
+      <input class="cname" data-f="cname" value="${esc(c.name)}" placeholder="Kursname, z. B. CH-GK1 (Name)">
+      <button class="btn small" data-act="dup" title="Kurs kopieren">Kopieren</button>
+      <button class="icon" data-act="del-course" title="Kurs löschen">✕</button>
+    </div>
+    <div class="grid3">
+      <label>Beginn
+        <select data-f="smode">
+          <option value="now" ${c.startMode === 'now' ? 'selected' : ''}>mit „Uhr starten“</option>
+          <option value="time" ${c.startMode === 'time' ? 'selected' : ''}>zu fester Uhrzeit</option>
+          <option value="manual" ${c.startMode === 'manual' ? 'selected' : ''}>einzeln per Knopf in der Anzeige</option>
+        </select>
+      </label>
+      <label class="stime ${c.startMode === 'time' ? '' : 'hidden'}">Uhrzeit
+        <input type="time" data-f="stime" value="${esc(c.startTime)}">
+      </label>
+      <label>Zeitverlängerung (NTA)
+        <span class="inl"><input type="number" inputmode="numeric" data-f="nta" min="0" step="5" value="${c.nta || 0}"> min</span>
+      </label>
+    </div>
+    <div class="plabel">Bearbeitungszeit${multi ? ' – Teile laufen nacheinander' : ''}</div>
+    ${parts}
+    <div class="prow-actions">
+      <button class="btn small" data-act="add-part">+ Teil hinzufügen</button>
+      <button class="btn small" data-act="math">Mathe-Aufteilung (A ohne / B mit Hilfsmitteln)</button>
+    </div>
+    <div class="ctotal"></div>
+  </div>`;
+}
+function renderSetup(){
+  document.querySelector('[data-f=title]').value = state.title || '';
+  document.querySelector('[data-f=note]').value = state.note || '';
+  $('#courses').innerHTML = state.courses.map(courseHTML).join('') ||
+    '<p class="hint">Noch kein Kurs angelegt.</p>';
+  $('#toilets').innerHTML = state.toilets.map(t => `
+    <div class="trow" data-tid="${t.id}">
+      <input data-f="tname" value="${esc(t.name)}" placeholder="z. B. WC">
+      <button class="icon" data-act="del-toilet" title="Ampel entfernen">✕</button>
+    </div>`).join('');
+  updateTotals();
+}
+function updateTotals(){
+  const now = Date.now();
+  state.courses.forEach(c => {
+    const el = document.querySelector(`[data-cid="${c.id}"] .ctotal`); if (!el) return;
+    let t = `Gesamt: <b>${fmtDur(totalMin(c))}</b>`;
+    if (+c.nta) t += ` · mit NTA ${fmtDur(totalMin(c) + +c.nta)}`;
+    if (c.startAt != null){
+      const st = status(c, now);
+      t += ` · <b>${st.kind === 'done' ? 'beendet' : st.kind === 'wait' ? 'startet ' + hm(c.startAt) + ' Uhr' : 'läuft seit ' + hm(c.startAt) + ' Uhr'}</b>`;
+    }
+    el.innerHTML = t;
+  });
+  const anyStarted = state.courses.some(c => c.startAt != null);
+  $('#btn-go').textContent = anyStarted ? '▶ Zur Anzeige' : '▶ Uhr starten';
+  $('#btn-reset').disabled = !anyStarted;
+}
+const findCourse = el => { const w = el.closest('[data-cid]'); return w && state.courses.find(c => c.id === w.dataset.cid); };
+
+function onSetupInput(e){
+  const f = e.target.dataset.f; if (!f) return;
+  const v = e.target.value, c = findCourse(e.target);
+  const part = c && e.target.closest('[data-pid]') && c.parts.find(p => p.id === e.target.closest('[data-pid]').dataset.pid);
+  switch (f){
+    case 'title': state.title = v; break;
+    case 'note': state.note = v; break;
+    case 'cname': c.name = v; break;
+    case 'smode':
+      c.startMode = v;
+      e.target.closest('.course').querySelector('.stime').classList.toggle('hidden', v !== 'time');
+      break;
+    case 'stime': c.startTime = v; break;
+    case 'nta': c.nta = Math.max(0, parseInt(v, 10) || 0); break;
+    case 'pname': part.name = v; break;
+    case 'pmin': part.min = Math.max(0, parseInt(v, 10) || 0); break;
+    case 'tname': { const t = state.toilets.find(x => x.id === e.target.closest('[data-tid]').dataset.tid); t.name = v; break; }
+  }
+  save(); updateTotals();
+}
+$('#setup').addEventListener('input', onSetupInput);
+$('#setup').addEventListener('change', onSetupInput);
+
+$('#setup').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, c = findCourse(b);
+  switch (act){
+    case 'add-course': state.courses.push(newCourse()); break;
+    case 'add-math': state.courses.push(newCourse({ name: '', parts: mathParts() })); break;
+    case 'dup': {
+      const copy = JSON.parse(JSON.stringify(c));
+      copy.id = uid(); copy.name = c.name ? c.name + ' (Kopie)' : '';
+      copy.parts.forEach(p => p.id = uid());
+      Object.assign(copy, { startAt: null, adj: {}, manualEnd: {}, ntaCut: null });
+      state.courses.splice(state.courses.indexOf(c) + 1, 0, copy); break;
+    }
+    case 'del-course':
+      if (!confirm(`Kurs „${cname(c, state.courses.indexOf(c))}“ löschen?`)) return;
+      state.courses.splice(state.courses.indexOf(c), 1); break;
+    case 'add-part': c.parts.push(newPart(c.parts.length === 1 ? 'mit Hilfsmitteln' : 'Teil ' + letter(c.parts.length), 60)); break;
+    case 'del-part': { const pid = b.closest('[data-pid]').dataset.pid; c.parts = c.parts.filter(p => p.id !== pid); break; }
+    case 'math': c.parts = mathParts(); break;
+    case 'add-toilet': state.toilets.push({ id: uid(), name: 'WC ' + (state.toilets.length + 1), busySince: null }); break;
+    case 'del-toilet': state.toilets = state.toilets.filter(t => t.id !== b.closest('[data-tid]').dataset.tid); break;
+    case 'reset-times':
+      if (!confirm('Alle laufenden Zeiten zurücksetzen? Die Kurse selbst bleiben erhalten.')) return;
+      state.courses.forEach(resetCourse); state.toilets.forEach(t => { t.busySince = null; t.last = null; }); break;
+    case 'clear-all':
+      if (!confirm('Wirklich alle Kurse und Einstellungen löschen?')) return;
+      state = defaultState(); break;
+    case 'go': return startClock();
+  }
+  save(); renderSetup();
+});
+function resetCourse(c){ Object.assign(c, { startAt: null, adj: {}, manualEnd: {}, ntaCut: null }); }
+
+function startClock(){
+  if (!state.courses.length){ alert('Bitte zuerst mindestens einen Kurs anlegen.'); return; }
+  const now = Date.now();
+  state.courses.forEach(c => {
+    c.parts = c.parts.filter(p => p.min > 0);
+    if (!c.parts.length) c.parts = [newPart('Klausur', 90)];
+    if (c.startAt != null) return;
+    if (c.startMode === 'now') c.startAt = now;
+    else if (c.startMode === 'time' && c.startTime) c.startAt = todayAt(c.startTime);
+  });
+  state.view = 'display'; save(); show();
+}
+
+/* ---------- Anzeige ---------- */
+function buildDisplay(){
+  $('#display').classList.toggle('light', state.theme === 'light');
+  $('#display').classList.toggle('ctrl', !!state.ctrl);
+  $('#btn-ctrl').classList.toggle('on', !!state.ctrl);
+  $('#d-title').textContent = state.title || '';
+  $('#d-note').textContent = state.note || '';
+  $('#d-toilets').innerHTML = state.toilets.map(t => `
+    <button class="wc" data-act="wc" data-tid="${t.id}" aria-label="Toilettenampel umschalten">
+      <span class="lamp"></span>
+      <span class="wl"><span class="wn">${esc(t.name || 'WC')}</span><br><span class="ws"></span><br><span class="wt"></span></span>
+    </button>`).join('');
+  $('#cards').innerHTML = state.courses.map((c, i) => `
+    <div class="card" data-cid="${c.id}" style="--cc:${ccol(i)}">
+      <div class="c-name">${esc(cname(c, i))}</div>
+      <div class="c-part"></div>
+      <div class="c-mid"><div class="c-time"></div><button class="c-start hidden" data-act="start">▶ Starten</button></div>
+      <div class="c-bar"><i></i></div>
+      <div class="c-info"></div>
+      <div class="c-ctrl">
+        <button data-act="adj" data-v="-1">−1 min</button>
+        <button data-act="adj" data-v="1">+1 min</button>
+        <button data-act="adj" data-v="5">+5 min</button>
+        <button data-act="end" class="c-end">Teil beenden</button>
+        <button data-act="reset">↺ Zurücksetzen</button>
+      </div>
+    </div>`).join('') || '<div class="empty">Keine Kurse angelegt</div>';
+  layoutGrid(); tick();
+}
+function layoutGrid(){
+  const g = $('#cards'), n = Math.max(1, state.courses.length);
+  const W = g.clientWidth || innerWidth, H = g.clientHeight || innerHeight * .7;
+  let best = 1, bestScore = 0;
+  for (let cols = 1; cols <= n; cols++){
+    const rows = Math.ceil(n / cols), w = W / cols, h = H / rows;
+    const score = Math.min(w, h * 1.9);
+    if (score > bestScore + 0.5){ bestScore = score; best = cols; }
+  }
+  g.style.gridTemplateColumns = `repeat(${best}, minmax(0,1fr))`;
+  g.style.gridTemplateRows = `repeat(${Math.ceil(n / best)}, minmax(0,1fr))`;
+}
+addEventListener('resize', () => { if (state.view === 'display') layoutGrid(); });
+
+function updateCard(c, el, now){
+  const st = status(c, now), multi = c.parts.length > 1;
+  let s = 'idle', part = '', time = '', info = '', pct = 0, flash = false, endLabel = 'Teil beenden';
+  const ntaTxt = tl => (+c.nta ? ` · NTA bis <b>${hm(tl.ntaEnd)} Uhr</b>` : '');
+  switch (st.kind){
+    case 'idle':
+      part = c.startMode === 'manual' ? 'Start per Knopf' : (c.startMode === 'time' ? 'Keine Startzeit eingetragen' : 'Noch nicht gestartet');
+      time = '–:––'; info = `Bearbeitungszeit ${fmtDur(totalMin(c))}${+c.nta ? ' (+' + c.nta + ' min NTA)' : ''}`;
+      break;
+    case 'wait':
+      s = 'wait'; part = `Beginn um ${hm(c.startAt)} Uhr – noch`;
+      time = fmtRemain(c.startAt - now);
+      info = `Bearbeitungszeit ${fmtDur(totalMin(c))} · Ende <b>${hm(st.tl.regEnd)} Uhr</b>${ntaTxt(st.tl)}`;
+      break;
+    case 'run': {
+      const seg = st.seg, rem = st.remain;
+      s = rem <= 5 * MIN ? 'crit' : rem <= 15 * MIN ? 'warn' : 'ok';
+      part = multi ? `Teil ${letter(st.i)} (${st.i + 1}/${c.parts.length}) · ${seg.p.name || ''}` : (seg.p.name && seg.p.name !== 'Klausur' ? seg.p.name : 'verbleibende Zeit');
+      time = fmtRemain(rem);
+      pct = (now - seg.start) / Math.max(1, seg.end - seg.start) * 100;
+      if (multi && st.i < c.parts.length - 1)
+        info = `Teil ${letter(st.i)} endet <b>${hm(seg.end)} Uhr</b> · Klausurende <b>${hm(st.tl.regEnd)} Uhr</b>`;
+      else info = `Ende <b>${hm(seg.end)} Uhr</b>`;
+      info += ntaTxt(st.tl);
+      flash = st.i > 0 && now - seg.start < 2 * MIN;
+      if (flash) part = `Jetzt: ${part}`;
+      if (st.i === c.parts.length - 1) endLabel = 'Klausur beenden';
+      break;
+    }
+    case 'nta':
+      s = 'nta'; part = 'Zeitverlängerung (NTA)'; time = fmtRemain(st.remain);
+      pct = (now - st.tl.regEnd) / Math.max(1, st.tl.ntaEnd - st.tl.regEnd) * 100;
+      info = `Reguläre Zeit endete ${hm(st.tl.regEnd)} Uhr · NTA bis <b>${hm(st.tl.ntaEnd)} Uhr</b>`;
+      endLabel = 'NTA beenden';
+      break;
+    case 'done':
+      s = 'done'; part = 'Bearbeitungszeit beendet'; time = 'Ende'; pct = 100;
+      info = `Beendet um ${hm(st.tl.ntaEnd)} Uhr · bitte abgeben`;
+      break;
+  }
+  el.dataset.s = s;
+  el.classList.toggle('flash', flash);
+  el.querySelector('.c-part').textContent = part;
+  el.querySelector('.c-time').textContent = time;
+  el.querySelector('.c-info').innerHTML = info;
+  el.querySelector('.c-bar i').style.width = Math.min(100, Math.max(0, pct)) + '%';
+  el.querySelector('.c-start').classList.toggle('hidden', st.kind !== 'idle');
+  const endBtn = el.querySelector('.c-end');
+  endBtn.textContent = endLabel; endBtn.disabled = st.kind === 'idle' || st.kind === 'wait' || st.kind === 'done';
+}
+function updateToilets(now){
+  document.querySelectorAll('#d-toilets .wc').forEach(el => {
+    const t = state.toilets.find(x => x.id === el.dataset.tid); if (!t) return;
+    const busy = t.busySince != null;
+    el.classList.toggle('busy', busy);
+    el.querySelector('.ws').textContent = busy ? 'besetzt' : 'frei';
+    el.querySelector('.wt').classList.toggle('has-last', !busy && !!t.last);
+    el.querySelector('.wt').textContent = busy
+      ? `seit ${hm(t.busySince)} Uhr (${Math.floor((now - t.busySince) / MIN)} min)` : (t.last ? `zuletzt ${hm(t.last.from)}–${hm(t.last.to)} Uhr` : 'antippen bei Toilettengang');
+  });
+}
+function tick(){
+  const now = Date.now(), d = new Date(now);
+  if (state.view === 'display'){
+    $('#clock').innerHTML = `${pad(d.getHours())}:${pad(d.getMinutes())}<small>${pad(d.getSeconds())}</small>`;
+    $('#date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    state.courses.forEach(c => { const el = document.querySelector(`.card[data-cid="${c.id}"]`); if (el) updateCard(c, el, now); });
+    updateToilets(now);
+  } else if (d.getSeconds() % 5 === 0) updateTotals();
+}
+setInterval(tick, 250);
+
+$('#display').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, now = Date.now();
+  if (act === 'wc'){
+    const t = state.toilets.find(x => x.id === b.dataset.tid);
+    if (t.busySince == null) t.busySince = now;
+    else { t.last = { from: t.busySince, to: now }; t.busySince = null; }
+    save(); updateToilets(now); return;
+  }
+  if (act === 'toggle-ctrl'){ state.ctrl = !state.ctrl; save(); buildDisplay(); return; }
+  if (act === 'theme'){ state.theme = state.theme === 'light' ? 'dark' : 'light'; save(); buildDisplay(); return; }
+  if (act === 'fullscreen'){ toggleFullscreen(); return; }
+  if (act === 'to-setup'){ state.view = 'setup'; save(); show(); return; }
+  const c = findCourse(b); if (!c) return;
+  const st = status(c, now);
+  const shift = (p, ms) => { if (c.manualEnd[p.id] != null) c.manualEnd[p.id] += ms; else c.adj[p.id] = (c.adj[p.id] || 0) + ms; };
+  switch (act){
+    case 'start': c.startAt = now; break;
+    case 'adj': {
+      const ms = +b.dataset.v * MIN;
+      if (st.kind === 'idle') return;
+      if (st.kind === 'wait') c.startAt += ms;
+      else if (st.kind === 'run') shift(st.seg.p, ms);
+      else if (st.kind === 'nta' && c.ntaCut == null) c.nta = Math.max(0, (+c.nta || 0) + ms / MIN);
+      else { c.ntaCut = null; shift(c.parts[c.parts.length - 1], ms); }
+      break;
+    }
+    case 'end':
+      if (st.kind === 'run'){
+        if (!confirm(`${b.textContent} – „${cname(c, state.courses.indexOf(c))}“ jetzt?`)) return;
+        c.manualEnd[st.seg.p.id] = now;
+      } else if (st.kind === 'nta'){
+        if (!confirm('Zeitverlängerung jetzt beenden?')) return;
+        c.ntaCut = now;
+      }
+      break;
+    case 'reset':
+      if (!confirm(`Zeit für „${cname(c, state.courses.indexOf(c))}“ zurücksetzen?`)) return;
+      resetCourse(c); break;
+  }
+  save(); tick();
+});
+
+/* ---------- Vollbild & Bildschirm wach halten ---------- */
+const fsEl = document.documentElement;
+const canFS = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
+if (!canFS) $('#btn-fs').classList.add('hidden');
+function toggleFullscreen(){
+  const isFS = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (isFS) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl);
+  } catch(e){}
+}
+let wakeLock = null;
+async function keepAwake(){
+  try {
+    if (state.view === 'display' && 'wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock){
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+  } catch(e){ wakeLock = null; }
+}
+document.addEventListener('visibilitychange', keepAwake);
+
+function show(){
+  const disp = state.view === 'display';
+  $('#setup').classList.toggle('hidden', disp);
+  $('#display').classList.toggle('hidden', !disp);
+  if (disp){ buildDisplay(); keepAwake(); }
+  else { if (wakeLock){ wakeLock.release(); wakeLock = null; } renderSetup(); scrollTo(0, 0); }
+}
+show();
+})();
+</script>
+</body>
+</html>
